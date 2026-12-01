@@ -1,0 +1,13 @@
+[package]
+name = "adventofcode2026"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+trace = []
+
+[dependencies]
+regex = "1.11.1"
+
+[profile.release]
+debug = 1
