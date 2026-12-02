@@ -11,13 +11,35 @@ regex_parser!(doparse: Handful {
 });
 */
 
-type Data = ();
+type Data = Vec<u8>;
 fn parse_input(input: &str) -> Data {
+    let mut result = Vec::new();
+    for c in input.trim().chars() {
+        result.push(match c {
+            'r' => 0,
+            'o' => 1,
+            'y' => 2,
+            'g' => 3,
+            'b' => 4,
+            'v' => 5,
+            _ => panic!("Invalid input {c:?}"),
+        });
+    }
+    result
 }
 
 timeit!{
 fn part1(data: &Data) -> usize {
-    unimplemented!()
+    let mut pos = 0usize;
+    for d in data {
+        loop {
+            pos += 1;
+            if (pos % 6) == (*d as usize) {
+                break;
+            }
+        }
+    }
+    pos
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
@@ -26,10 +48,16 @@ fn part2(data: &Data) -> usize {
 
 #[test]
 fn test() {
-    let tests = r#""#;
-    let data = parse_input(&tests);
+    let tests = &[
+        ("roygbv", 11usize),
+        ("vbgyor", 30),
+        ("vvvvvv", 35),
+    ];
+    for (prog, result) in tests {
+        let data = parse_input(prog);
 
-    assert_eq!(part1(&data), 0);
+        assert_eq!(part1(&data), *result);
+    }
     //assert_eq!(part2(&data), 0);
 }
 
