@@ -33,7 +33,20 @@ fn part1(data: &Data) -> usize {
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
-    unimplemented!()
+    let mut counts = Vec::new();
+    for &item in data {
+        if item >= counts.len() {
+            counts.resize(item+1, 0);
+        }
+        counts[item] += 1;
+    }
+    let mut tagged: Vec<(usize, usize)> = counts
+        .into_iter()
+        .enumerate()
+        .filter(|p| p.1 != 0)
+        .collect();
+    tagged.sort_by_key(|p| p.1);
+    tagged[0].0 * tagged[1].0 * tagged[2].0
 }}
 
 #[test]
@@ -62,7 +75,7 @@ fn test() {
     let data = parse_input(&tests);
 
     assert_eq!(part1(&data), 186276);
-    //assert_eq!(part2(&data), 0);
+    assert_eq!(part2(&data), 193050);
 }
 
 fn main() -> std::io::Result<()>{
