@@ -3,14 +3,6 @@ use adventofcode2026::{get_input,parse_lines,regex_parser,timeit};
 #[allow(unused)]
 use std::collections::HashMap;
 
-/*
-regex_parser!(doparse: Handful {
-    BLUE = r#"\s*(\d+) blue\s*"# => |count: usize| Handful::Blue(count),
-    RED = r#"\s*(\d+) red\s*"# => |count: usize| Handful::Red(count),
-    GREEN = r#"\s*(\d+) green\s*"# => |count: usize| Handful::Green(count)
-});
-*/
-
 type Data = Vec<u8>;
 fn parse_input(input: &str) -> Data {
     let mut result = Vec::new();
@@ -43,7 +35,26 @@ fn part1(data: &Data) -> usize {
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
-    unimplemented!()
+    let mut counts = vec![0usize;6];
+    for d in data {
+        counts[*d as usize] += 1;
+    }
+    let mut pos = 0usize;
+    if counts[0] > 0 {
+        pos += counts[0] * 6;
+    }
+    let mut idx = 5;
+    while idx > 0 {
+        if counts[idx] > 0 {
+            while pos % 6 != idx {
+                pos += 1;
+            }
+            pos += (counts[idx] - 1) * 6;
+        }
+        idx -= 1;
+    }
+
+    pos
 }}
 
 #[test]
@@ -58,7 +69,16 @@ fn test() {
 
         assert_eq!(part1(&data), *result);
     }
-    //assert_eq!(part2(&data), 0);
+    let tests2 = &[
+        ("rvvvbg", 33usize),
+        ("groovyyoyo", 55),
+        ("roygbvroygbvroygbv", 103),
+    ];
+    for (prog, result) in tests2 {
+        let data = parse_input(prog);
+
+        assert_eq!(part2(&data), *result);
+    }
 }
 
 fn main() -> std::io::Result<()>{
