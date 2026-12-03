@@ -53,7 +53,40 @@ fn part1(data: &Data) -> usize {
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
-    unimplemented!()
+    let mut points: Vec<(isize, isize)> = Vec::new();
+    for (y, lv) in data.iter().enumerate() {
+        for (x, b) in lv.iter().cloned().enumerate() {
+            if b {
+                points.push((x as isize, y as isize));
+            }
+        }
+    }
+    let mut result = 0;
+    let height = data.len() as isize;
+    let width = data[0].len() as isize;
+    for (i1, p1) in points.iter().enumerate() {
+        for p2 in (points[i1+1..]).iter() {
+            // p2 is no higher (y top) than p1, but may be
+            // to the left or directly below, in which case we skip it to avoid duplicates.
+            if p2.0 <= p1.0 {
+                continue;
+            }
+            let dx = p2.0 - p1.0;
+            let dy = p2.1 - p1.1;
+            let p3 = (p2.0 - dy, p2.1 + dx);
+            let p4 = (p1.0 - dy, p1.1 + dx);
+            if p3.0 >= 0 && p3.0 < width &&
+               p3.1 >= 0 && p3.1 < height &&
+               p4.0 >= 0 && p4.0 < width &&
+               p4.1 >= 0 && p4.1 < height &&
+               data[p3.1 as usize][p3.0 as usize] &&
+               data[p4.1 as usize][p4.0 as usize] {
+                   result += 1;
+            }
+        }
+    }
+
+    result
 }}
 
 #[test]
@@ -127,7 +160,70 @@ fn test() {
 
         assert_eq!(part1(&data), *result);
     }
-    //assert_eq!(part2(&data), 0);
+    let tests2 = &[
+        (r#"#...#
+.....
+.....
+.....
+#...#
+"#, 1),
+        (r#".#...
+....#
+.....
+#....
+...#.
+"#, 1),
+        (r#"..#..
+.....
+#...#
+.....
+..#..
+"#, 1),
+        (r#"....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+"#, 1),
+        (r#"#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#
+"#, 6),
+        (r#"..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+"#, 6),
+        (r#"#.###
+.##.#
+##.##
+.#.#.
+.##.#
+"#, 5),
+        (r#"#######
+#######
+#######
+#######
+#######
+#######
+#######
+"#, 196),
+    ];
+    for (test, result) in tests2 {
+        dbg!((test, result));
+        let data = parse_input(test);
+
+        assert_eq!(part2(&data), *result);
+    }
 }
 
 fn main() -> std::io::Result<()>{
