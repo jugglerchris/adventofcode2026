@@ -3,21 +3,73 @@ use adventofcode2026::{get_input,parse_lines,regex_parser,timeit};
 #[allow(unused)]
 use std::collections::HashMap;
 
-/*
-regex_parser!(doparse: Handful {
-    BLUE = r#"\s*(\d+) blue\s*"# => |count: usize| Handful::Blue(count),
-    RED = r#"\s*(\d+) red\s*"# => |count: usize| Handful::Red(count),
-    GREEN = r#"\s*(\d+) green\s*"# => |count: usize| Handful::Green(count)
-});
-*/
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+enum Piece {
+    Any,
+    C(u8),
+}
 
-type Data = ();
+type Code = Vec<Piece>;
+
+type Data = Vec<Code>;
+
 fn parse_input(input: &str) -> Data {
+    use Piece::*;
+
+    input.lines()
+        .map(|l| {
+            l.trim()
+             .chars()
+             .map(|c| match c {
+                 'r' => C(0),
+                 'o' => C(1),
+                 'y' => C(2),
+                 'g' => C(3),
+                 'b' => C(4),
+                 'v' => C(5),
+                 '?' => Any,
+                 _ => panic!("Unknown character {c}"),
+             })
+            .collect()
+        })
+        .collect()
+}
+
+fn can_code(code: &Code, l: usize) -> bool {
+    use Piece::*;
+    let mut seen = vec![None; l];
+    for (i, piece) in code.iter().enumerate() {
+        let idx = i%l;
+        match piece {
+            Any => (),
+            C(c) => {
+                if let Some(seen_c) = seen[idx] {
+                    if seen_c != c {
+                        return false;
+                    }
+                } else {
+                    seen[idx] = Some(c);
+                }
+            }
+        }
+    }
+    true
+}
+
+fn shortest_code(code: &Code) -> usize {
+    for l in 1..=(code.len()-1) {
+        if can_code(code, l) {
+            return l;
+        }
+    }
+    code.len()
 }
 
 timeit!{
 fn part1(data: &Data) -> usize {
-    unimplemented!()
+    data.iter()
+        .map(shortest_code)
+        .sum::<usize>()
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
@@ -26,10 +78,16 @@ fn part2(data: &Data) -> usize {
 
 #[test]
 fn test() {
-    let tests = r#""#;
+    let tests = r#"rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???
+"#;
     let data = parse_input(&tests);
 
-    assert_eq!(part1(&data), 0);
+    assert_eq!(part1(&data), 16);
     //assert_eq!(part2(&data), 0);
 }
 
