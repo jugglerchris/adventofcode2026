@@ -35,6 +35,14 @@ impl Button {
             Button::Bcksp => value / 10,
         }
     }
+    fn run_checked(&self, value: Num) -> Option<Num> {
+        let newval = self.run(value);
+        if newval > 9999 {
+            None
+        } else {
+            Some(newval)
+        }
+    }
 }
 
 regex_parser!(doparse: Button {
@@ -73,8 +81,30 @@ fn part1(data: &Data) -> Num {
     reachable.into_iter().sum()
 }}
 timeit!{
-fn part2(data: &Data) -> usize {
-    unimplemented!()
+fn part2(data: &Data) -> Num {
+    let mut reachable: HashSet<Num> = HashSet::new();
+
+    let mut cur: HashSet<Num> = [0].into();
+    loop {
+        let mut seen_new = false;
+        let mut new_numbers = HashSet::new();
+        for old in cur.into_iter() {
+            for op in data {
+                if let Some(new_num) = op.run_checked(old) {
+                    new_numbers.insert(new_num);
+                    if reachable.insert(new_num) {
+                        seen_new = true;
+                    }
+                }
+            }
+        }
+        if !seen_new {
+            break;
+        }
+        cur = new_numbers;
+    }
+
+    reachable.into_iter().sum()
 }}
 
 #[test]
@@ -83,7 +113,7 @@ fn test() {
     let data = parse_input(&tests);
 
     assert_eq!(part1(&data), 4268);
-    //assert_eq!(part2(&data), 0);
+    assert_eq!(part2(&data), 35332647);
 }
 
 fn main() -> std::io::Result<()>{
