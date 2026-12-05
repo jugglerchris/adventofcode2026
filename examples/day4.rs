@@ -34,6 +34,24 @@ fn parse_input(input: &str) -> Data {
         })
         .collect()
 }
+fn parse_input2(input: &str) -> Code {
+    use Piece::*;
+
+    input.trim()
+        .chars()
+        .flat_map(|c| match c {
+            'r' => Some(C(0)),
+            'o' => Some(C(1)),
+            'y' => Some(C(2)),
+            'g' => Some(C(3)),
+            'b' => Some(C(4)),
+            'v' => Some(C(5)),
+            '?' => Some(Any),
+            '\n' => None,
+            _ => panic!("Unknown character {c}"),
+        })
+    .collect()
+}
 
 fn can_code(code: &Code, l: usize) -> bool {
     use Piece::*;
@@ -72,8 +90,13 @@ fn part1(data: &Data) -> usize {
         .sum::<usize>()
 }}
 timeit!{
-fn part2(data: &Data) -> usize {
-    unimplemented!()
+fn part2(data: &Code) -> usize {
+    for l in 1..=data.len() {
+        if can_code(data, l) {
+            return l;
+        }
+    }
+    todo!()
 }}
 
 #[test]
@@ -88,7 +111,24 @@ o??v???y
     let data = parse_input(&tests);
 
     assert_eq!(part1(&data), 16);
-    //assert_eq!(part2(&data), 0);
+
+    let test2 = r#"rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+"#;
+    let data2 = parse_input2(&test2);
+    assert_eq!(part2(&data2), 16);
 }
 
 fn main() -> std::io::Result<()>{
@@ -100,7 +140,8 @@ fn main() -> std::io::Result<()>{
     println!("{}", part1(&data));
 
     // Part 2
-    println!("{}", part2(&data));
+    let data2 = parse_input2(&input);
+    println!("{}", part2(&data2));
 
     Ok(())
 }
