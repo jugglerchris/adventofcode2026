@@ -4,7 +4,7 @@ extern crate regex;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::fs::File;
-use std::ops::{Add, Div};
+use std::ops::{Add, Sub, Neg, Div};
 use std::str::FromStr;
 use std::fmt::{Debug, Display};
 use std::io::{self,Read};
@@ -391,6 +391,22 @@ impl<T: Add<Output=T>> Add for Vec2<T> {
 
     fn add(self, rhs: Self) -> Self::Output {
         Vec2(self.0 + rhs.0, self.1 + rhs.1)
+    }
+}
+
+impl<T: Sub<Output=T>> Sub for Vec2<T> {
+    type Output = Vec2<T>;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        Vec2(self.0 - rhs.0, self.1 - rhs.1)
+    }
+}
+
+impl<T: Neg> Neg for Vec2<T> {
+    type Output = Vec2<<T as Neg>::Output>;
+
+    fn neg(self) -> Self::Output {
+        Vec2(-self.0, -self.1)
     }
 }
 

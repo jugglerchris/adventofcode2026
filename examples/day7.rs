@@ -11,6 +11,8 @@ enum Insn {
     At(Vec2<Coord>),
     Rel(String, Vec2<Coord>),
     Between(String, String),
+    // Extra rule: a Between(b, c) => c Extrap(a, b)
+    Extrap(String, String),
 }
 
 #[derive(Debug, Clone)]
@@ -40,60 +42,120 @@ fn parse_input(input: &str) -> Data {
     parse_lines(input)
 }
 
-timeit!{
-fn part1(data: &Data) -> Vec2<Coord> {
-    let mut rules: HashMap<String, Insn> = HashMap::new();
+fn find_by_name(data: &Data, name: &'static str) -> Vec2<Coord> {
+    let mut rules: HashMap<String, Vec<Insn>> = HashMap::new();
     for Rule { name, insn } in data.iter().cloned() {
-        rules.insert(name, insn);
+        rules.entry(name.clone())
+            .or_default()
+            .push(insn.clone());
+        // Add extra rules for the end points of Between if needed
+        match &insn {
+            Insn::Between(a, b) => {
+                rules.entry(a.clone())
+                    .or_default()
+                    .push(Insn::Extrap(b.clone(), name.clone()));
+                rules.entry(b.clone())
+                    .or_default()
+                    .push(Insn::Extrap(a.clone(), name));
+            }
+            Insn::Rel(other, offs) => {
+                rules.entry(other.clone())
+                    .or_default()
+                    .push(Insn::Rel(name, -*offs));
+            }
+            _ => (),
+        }
     }
     // Remove mut
     let rules = rules;
     let mut known: HashMap<&str, Vec2<Coord>> = HashMap::new();
-    let mut queue = vec!["SHOVEL"];
+    let mut queue = vec![name];
+
+    fn add_to_queue<'q, 'o: 'q>(q: &mut Vec<&'q str>, name: &'o str, progressed: &mut bool) {
+        if q.iter().find(|s| **s == name).is_none() {
+            eprintln!(" Adding {name} to queue");
+            q.push(name);
+            *progressed = true;
+        }
+    }
     while let Some(name) = queue.last() {
+        let mut progressed = false;
+        let name = *name;
         if known.contains_key(name) {
             queue.pop();
             continue;
         }
-        match rules.get(*name).unwrap() {
-            Insn::At(vec2) => {
-                known.insert(*name, *vec2);
-                queue.pop();
-            }
-            Insn::Rel(other, offset) => {
-                if let Some(v) = known.get(other.as_str()) {
-                    known.insert(*name, *v + *offset);
-                    queue.pop();
-                } else {
-                    queue.push(other);
+        eprintln!("Trying to find {name}");
+        for rule in rules.get(name).unwrap() {
+            eprintln!(" Considering rule {rule:?}");
+            match rule {
+                Insn::At(vec2) => {
+                    known.insert(name, *vec2);
+                    progressed = true;
                 }
-            }
-            Insn::Between(a, b) => {
-                match (known.get(a.as_str()), known.get(b.as_str())) {
-                    (Some(v1), Some(v2)) => {
-                        let v = (*v1 + *v2) / 2;
-                        known.insert(*name, v);
-                        queue.pop();
+                Insn::Rel(other, offset) => {
+                    if let Some(v) = known.get(other.as_str()) {
+                        known.insert(name, *v + *offset);
+                        progressed = true;
+                    } else {
+                        add_to_queue(&mut queue, other, &mut progressed);
                     }
-                    (None, None) => {
-                        queue.push(&a);
-                        queue.push(&b);
+                }
+                Insn::Between(a, b) => {
+                    match (known.get(a.as_str()), known.get(b.as_str())) {
+                        (Some(v1), Some(v2)) => {
+                            let v = (*v1 + *v2) / 2;
+                            known.insert(name, v);
+                            progressed = true;
+                        }
+                        (None, None) => {
+                            add_to_queue(&mut queue, a, &mut progressed);
+                            add_to_queue(&mut queue, b, &mut progressed);
+                        }
+                        (Some(_), None) => {
+                            add_to_queue(&mut queue, b, &mut progressed);
+                        }
+                        (None, Some(_)) => {
+                            add_to_queue(&mut queue, a, &mut progressed);
+                        }
                     }
-                    (Some(_), None) => {
-                        queue.push(&b);
-                    }
-                    (None, Some(_)) => {
-                        queue.push(&a);
+                }
+                Insn::Extrap(a, b) => {
+                    match (known.get(a.as_str()), known.get(b.as_str())) {
+                        (Some(v1), Some(v2)) => {
+                            let v = *v2 + *v2 - *v1;
+                            known.insert(name, v);
+                            progressed = true;
+                        }
+                        (None, None) => {
+                            add_to_queue(&mut queue, a, &mut progressed);
+                            add_to_queue(&mut queue, b, &mut progressed);
+                        }
+                        (Some(_), None) => {
+                            add_to_queue(&mut queue, b, &mut progressed);
+                        }
+                        (None, Some(_)) => {
+                            add_to_queue(&mut queue, a, &mut progressed);
+                        }
                     }
                 }
             }
         }
+        if !progressed {
+            // No luck with the current item - rotate the queue and try again.
+            queue.rotate_right(1);
+        }
     }
-    *known.get("SHOVEL").unwrap()
+    *known.get(name).unwrap()
+}
+
+timeit!{
+fn part1(data: &Data) -> Vec2<Coord> {
+    find_by_name(data, "SHOVEL")
 }}
 timeit!{
-fn part2(data: &Data) -> usize {
-    unimplemented!()
+fn part2(data: &Data) -> Vec2<Coord> {
+    find_by_name(data, "X")
 }}
 
 #[test]
@@ -109,7 +171,6 @@ D is between E and B"#;
     let data = parse_input(&tests);
 
     assert_eq!(part1(&data), Vec2(10185,13797));
-    //assert_eq!(part2(&data), 0);
 }
 
 fn main() -> std::io::Result<()>{
