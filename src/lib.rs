@@ -4,12 +4,14 @@ extern crate regex;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::fs::File;
-use std::ops::{Add, Sub, Neg, Div};
+use std::ops::{Add, Sub, Neg, Div, Mul, AddAssign, RemAssign};
 use std::str::FromStr;
 use std::fmt::{Debug, Display};
 use std::io::{self,Read};
 pub use regex::Regex;
 pub use lazy_static::lazy_static;
+
+pub mod solver;
 
 #[macro_export]
 macro_rules! regex_parser {
@@ -87,20 +89,44 @@ pub fn get_input(n: u32) -> io::Result<String> {
     get_input_str(&format!("data/input_{}.txt", n))
 }
 
-pub fn gcd(a: usize, b: usize) -> usize {
+pub trait IntLike : Copy + Clone + Ord + PartialOrd + Add<Output=Self> + AddAssign + Sub<Output=Self> + Mul<Output=Self> + Div<Output=Self> + RemAssign + Neg<Output=Self> + Default + Display
+where {
+    fn zero() -> Self;
+}
+impl IntLike for isize {
+    fn zero() -> Self { 0 }
+}
+impl IntLike for i8 {
+    fn zero() -> Self { 0 }
+}
+impl IntLike for i16 {
+    fn zero() -> Self { 0 }
+}
+impl IntLike for i32 {
+    fn zero() -> Self { 0 }
+}
+impl IntLike for i64 {
+    fn zero() -> Self { 0 }
+}
+impl IntLike for i128 {
+    fn zero() -> Self { 0 }
+}
+
+pub fn gcd<N: IntLike>(a: N, b: N) -> N {
     let (mut a, mut b) = if a > b {
         (a, b)
     } else {
         (b, a)
     };
-    while b > 0 {
+    let zero = N::zero();
+    while b > zero {
         a %= b;
         std::mem::swap(&mut a, &mut b);
     }
     a
 }
 
-pub fn lcm(a: usize, b: usize) -> usize {
+pub fn lcm<Num: IntLike>(a: Num, b: Num) -> Num {
     a * b / gcd(a, b)
 }
 
