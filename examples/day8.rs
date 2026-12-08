@@ -41,9 +41,53 @@ fn part1(data: &Data) -> String {
         .map(|b| *b as char)
         .collect()
 }}
+/*
+Step 9:
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb
+        ^^^^^^^^^                        vvvvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
+
+Step 10:
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde
+         ^^^^^^^^^^                               vvvvvvvvvv
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
+
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+60                                                         ^
+*/
+
+fn get_char(data: &Data, offs: usize) -> char {
+    let mut rptr = 0;
+    let mut wptr = data.seed.len();
+    while (wptr+rptr) < offs {
+        wptr += rptr+1;
+        rptr += 1;
+    }
+    // Offset into the current copy block
+    let mut small_offs = offs - wptr;
+    loop {
+        // Chars at wptr..wptr+rptr come from
+        // rptr..rptr, but in reverse.
+        let new_offs = rptr + (rptr - small_offs);
+        if new_offs < data.seed.len() {
+            return data.seed.chars().nth(new_offs).unwrap();
+        }
+        while wptr > new_offs {
+            wptr -= rptr;
+            rptr -= 1;
+        }
+        small_offs = new_offs - wptr;
+    }
+}
+
 timeit!{
-fn part2(data: &Data) -> usize {
-    unimplemented!()
+fn part2(data: &Data) -> String {
+    let start_offs = data.start + 100000000000000 - 1; // -1 for 0-based offset
+    let mut result = String::new();
+    for offs in start_offs..start_offs+data.length {
+        result.push(get_char(data, offs));
+    }
+    result
 }}
 
 #[test]
@@ -54,7 +98,7 @@ Password length: 8"#;
     let data = parse_input(&tests);
 
     assert_eq!(part1(&data), "dceacbed");
-    //assert_eq!(part2(&data), 0);
+    assert_eq!(part2(&data), "edebcaac");
 }
 
 fn main() -> std::io::Result<()>{
