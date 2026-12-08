@@ -239,10 +239,15 @@ impl<Num: IntLike> EquationSolver<Num> {
 
     fn print_eq(&self, eq: &LinearEquation<Num>) -> String {
         let mut result = String::new();
+        let mut first = true;
         for (i, c) in eq.coeffs.iter().enumerate() {
-            if i > 0 {
+            if *c == Num::zero() {
+                continue;
+            }
+            if !first {
                 result.push_str(" + ");
             }
+            first = false;
             write!(&mut result, "{c}*{}", self.varnames[i]).unwrap();
         }
         write!(&mut result, " = {}", eq.n).unwrap();

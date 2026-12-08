@@ -154,8 +154,58 @@ fn part1(data: &Data) -> Vec2<Coord> {
     find_by_name(data, "SHOVEL")
 }}
 timeit!{
-fn part2(data: &Data) -> Vec2<Coord> {
-    find_by_name(data, "X")
+fn part2(data: &Data, name: &str) -> Vec2<Coord> {
+    let mut solver = adventofcode2026::solver::EquationSolver::<i64>::new();
+    for rule in data {
+        match &rule.insn {
+            Insn::At(loc) => {
+                let mut name = rule.name.clone();
+                name.push('x');
+                solver.add_equation(loc.0, &[(1, name.as_str())]);
+                let _ = name.pop();
+                name.push('y');
+                solver.add_equation(loc.1, &[(1, name.as_str())]);
+            }
+            Insn::Rel(other, loc) => {
+                // this = other + loc
+                // => this - other = loc
+                let mut name = rule.name.clone();
+                let mut othername = other.clone();
+                name.push('x');
+                othername.push('x');
+                solver.add_equation(loc.0, &[(1, name.as_str()), (-1, othername.as_str())]);
+                let _ = name.pop();
+                let _ = othername.pop();
+                name.push('y');
+                othername.push('y');
+                solver.add_equation(loc.1, &[(1, name.as_str()), (-1, othername.as_str())]);
+            }
+            Insn::Between(a, b) => {
+                // this = (a + b) / 2
+                // => a + b - 2*this = 0
+                let mut aname = a.clone();
+                let mut bname = b.clone();
+                let mut name = rule.name.clone();
+                aname.push('x');
+                bname.push('x');
+                name.push('x');
+                solver.add_equation(0, &[(1, aname.as_str()), (1, bname.as_str()), (-2, name.as_str())]);
+                let _ = aname.pop();
+                let _ = bname.pop();
+                let _ = name.pop();
+                aname.push('y');
+                bname.push('y');
+                name.push('y');
+                solver.add_equation(0, &[(1, aname.as_str()), (1, bname.as_str()), (-2, name.as_str())]);
+            }
+            Insn::Extrap(_, _) => unreachable!(),
+        }
+    }
+    let x = solver.solve_for(&format!("{name}x"));
+    let y = solver.solve_for(&format!("{name}y"));
+    dbg!(&x);
+    dbg!(&y);
+    Vec2(x.0, y.0)
 }}
 
 #[test]
@@ -171,6 +221,7 @@ D is between E and B"#;
     let data = parse_input(&tests);
 
     assert_eq!(part1(&data), Vec2(10185,13797));
+    assert_eq!(part2(&data, "SHOVEL"), Vec2(10185,13797));
 }
 
 fn main() -> std::io::Result<()>{
@@ -182,7 +233,7 @@ fn main() -> std::io::Result<()>{
     println!("{}", part1(&data));
 
     // Part 2
-    println!("{}", part2(&data));
+    println!("{}", part2(&data, "X"));
 
     Ok(())
 }
