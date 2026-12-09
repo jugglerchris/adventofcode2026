@@ -34,13 +34,13 @@ impl<Num: IntLike> LinearEquation<Num> {
         if self.coeffs[lz] < Num::zero() {
             self.invert_signs();
         }
-        let mut gcd = self.coeffs[lz];
+        let mut gcd = self.coeffs[lz].abs();
         if self.n != Num::zero() {
-            gcd = super::gcd(gcd, self.n);
+            gcd = super::gcd(gcd, self.n.abs());
         }
         for c in &self.coeffs[lz+1..] {
             if *c != Num::zero() {
-                gcd = super::gcd(gcd, *c);
+                gcd = super::gcd(gcd, c.abs());
             }
         }
         self.n = self.n / gcd;
@@ -112,6 +112,10 @@ impl<Num: IntLike> EquationSolver<Num> {
         }
     }
 
+    pub fn add_variable(&mut self, name: &str) {
+        self.get_var_id(name);
+    }
+
     pub fn add_equation(&mut self, n: Num, cs: &[(Num, &str)]) {
         let mut coeffs = Vec::new();
 
@@ -131,14 +135,15 @@ impl<Num: IntLike> EquationSolver<Num> {
         // First sort by leading zeroes
         self.equations.sort_by_key(LinearEquation::leading_zeroes);
 
-        self.dbg_equations();
+        //dbg!(&self.varnames);
+        //self.dbg_equations();
 
         let mut idx = 1;
         let mut prev_leading_zeroes = self.equations[0].leading_zeroes();
         // Invariant: non-decreasing number of leading zeroes
         while idx < self.equations.len() {
             let leading_zeroes = self.equations[idx].leading_zeroes();
-            dbg!((idx, prev_leading_zeroes, leading_zeroes));
+            //dbg!((idx, prev_leading_zeroes, leading_zeroes));
             if leading_zeroes > prev_leading_zeroes {
                 // Nothing to do here.
                 prev_leading_zeroes = leading_zeroes;
@@ -149,11 +154,11 @@ impl<Num: IntLike> EquationSolver<Num> {
             // the one at `idx-1`.
             self.simplify_row(idx, idx-1, leading_zeroes);
 
-            self.dbg_equations();
+            //self.dbg_equations();
 
             // If needed, move down into place.
+            let mut shifted = false;
             {
-                let mut shifted = false;
                 let new_lz = self.equations[idx].leading_zeroes();
                 let mut idx2 = idx;
                 while (idx2+1) < self.equations.len() {
@@ -166,17 +171,22 @@ impl<Num: IntLike> EquationSolver<Num> {
                     }
                 }
                 if shifted {
-                    eprintln!("Shuffling down:");
-                    self.dbg_equations();
+                    //eprintln!("Shuffling down:");
+                    //self.dbg_equations();
                 }
             }
 
-            prev_leading_zeroes = self.equations[idx].leading_zeroes();
-            idx += 1;
+            // If we shifted the result down, it's possible that the new
+            // equation at idx is the same prefix length, and we need to
+            // continue here.
+            if !shifted {
+                prev_leading_zeroes = self.equations[idx].leading_zeroes();
+                idx += 1;
+            }
         }
 
-        eprintln!("Made upper triangle:");
-        self.dbg_equations();
+        //eprintln!("Made upper triangle:");
+        //self.dbg_equations();
 
         // Now we're half diagonal, tidy the rest.
         for idx in (0..self.equations.len()-1).rev() {
@@ -201,14 +211,18 @@ impl<Num: IntLike> EquationSolver<Num> {
                 }
             }
         }
-        eprintln!("After second round:");
-        self.dbg_equations();
+        //eprintln!("After second round:");
+        //self.dbg_equations();
 
         let wanted_id = self.varids.get(name).cloned().unwrap();
         for eq in &self.equations {
             if eq.leading_zeroes() == wanted_id {
-                assert!(eq.coeffs[wanted_id+1..].iter()
-                    .all(|c| *c == Num::zero()));
+                if !eq.coeffs[wanted_id+1..].iter()
+                    .all(|c| *c == Num::zero()) {
+                    eprintln!("Failed to solve for {name}. Equations:");
+                    self.dbg_equations();
+                    panic!();
+                }
                 return (eq.n, eq.coeffs[wanted_id]);
             }
         }
@@ -218,17 +232,23 @@ impl<Num: IntLike> EquationSolver<Num> {
     fn simplify_row(&mut self, idx_to_modify: usize, idx_to_use: usize, col: usize) {
         let eq0 = &self.equations[idx_to_use];
         let eq1 = &self.equations[idx_to_modify];
+        //eprintln!("Simplifying {}\n using {}\n col {}",
+        //    self.print_eq(&eq1), self.print_eq(&eq0), self.varnames[col]);
         let a0 = eq0.get_coeff(col);
         let a1 = eq1.get_coeff(col);
-        let gcd = super::gcd(a0, a1);
+        let gcd = super::gcd(a0.abs(), a1.abs());
         let m0 = a1 / gcd;
         let m1 = a0 / gcd;
 
         let mut new_eq = eq0 * m0 + eq1 * (-m1);
+        //eprintln!("Simplifying eq{idx_to_modify}");
+        //eprintln!("  {} ->", self.print_eq(&new_eq));
         new_eq.simplify();
+        //eprintln!(" => {}", self.print_eq(&new_eq));
         self.equations[idx_to_modify] = new_eq;
-        eprintln!("After eq[{idx_to_modify}] = {m0}*eq[{idx_to_use}] - {m1}*eq[{idx_to_modify}]");
+        //eprintln!("After eq[{idx_to_modify}] = {m0}*eq[{idx_to_use}] - {m1}*eq[{idx_to_modify}]");
     }
+    #[allow(unused)]
     fn dbg_equations(&self) {
         eprintln!("Equations:");
         for eq in &self.equations {

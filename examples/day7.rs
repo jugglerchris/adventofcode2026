@@ -156,6 +156,8 @@ fn part1(data: &Data) -> Vec2<Coord> {
 timeit!{
 fn part2(data: &Data, name: &str) -> Vec2<Coord> {
     let mut solver = adventofcode2026::solver::EquationSolver::<i64>::new();
+    solver.add_variable(&format!("{name}x"));
+    solver.add_variable(&format!("{name}y"));
     for rule in data {
         match &rule.insn {
             Insn::At(loc) => {

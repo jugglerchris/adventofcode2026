@@ -92,24 +92,31 @@ pub fn get_input(n: u32) -> io::Result<String> {
 pub trait IntLike : Copy + Clone + Ord + PartialOrd + Add<Output=Self> + AddAssign + Sub<Output=Self> + Mul<Output=Self> + Div<Output=Self> + RemAssign + Neg<Output=Self> + Default + Display
 where {
     fn zero() -> Self;
+    fn abs(&self) -> Self;
 }
 impl IntLike for isize {
     fn zero() -> Self { 0 }
+    fn abs(&self) -> Self { Self::abs(*self) }
 }
 impl IntLike for i8 {
     fn zero() -> Self { 0 }
+    fn abs(&self) -> Self { Self::abs(*self) }
 }
 impl IntLike for i16 {
     fn zero() -> Self { 0 }
+    fn abs(&self) -> Self { Self::abs(*self) }
 }
 impl IntLike for i32 {
     fn zero() -> Self { 0 }
+    fn abs(&self) -> Self { Self::abs(*self) }
 }
 impl IntLike for i64 {
     fn zero() -> Self { 0 }
+    fn abs(&self) -> Self { Self::abs(*self) }
 }
 impl IntLike for i128 {
     fn zero() -> Self { 0 }
+    fn abs(&self) -> Self { Self::abs(*self) }
 }
 
 pub fn gcd<N: IntLike>(a: N, b: N) -> N {
