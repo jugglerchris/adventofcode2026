@@ -207,16 +207,16 @@ fn part2(data: &Data) -> usize {
 #[test]
 fn test() {
     let tests = &[
-        (290521usize, r#"...#..
+        (290521usize, 662985, r#"...#..
 ......
 F...F.
 L..7..
 ......
 ...#.."#),
-        (50104, r#"F-7
+        (50104, 0, r#"F-7
 |#|
 L-J"#),
-        (1853455, r#"..........
+        (1853455, 2663193, r#"..........
 .|.F..|...
 ..|....-..
 ...L.F-..J
@@ -227,11 +227,13 @@ L...#...-.
 ..||..-.-.
 .........."#),
     ];
-    for (answer, test) in tests {
+    for (answer, answer2, test) in tests {
         let data = parse_input(&test);
         assert_eq!(part1(&data), *answer);
+        if *answer2 > 0 {
+            assert_eq!(part2(&data), *answer2);
+        }
     }
-    //assert_eq!(part2(&data), 0);
 }
 
 fn main() -> std::io::Result<()>{
