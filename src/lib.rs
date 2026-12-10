@@ -2,6 +2,7 @@ extern crate lazy_static;
 extern crate regex;
 
 use std::cmp::Reverse;
+use std::collections::hash_map::Entry;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::fs::File;
 use std::ops::{Add, Sub, Neg, Div, Mul, AddAssign, RemAssign};
@@ -200,7 +201,7 @@ impl<Square: Copy + PartialEq + Eq + std::hash::Hash + Debug> Grid<Square> {
     pub fn from_str<F: Fn(char) -> Square>(input: &str, f: F) -> Self {
         let map: Vec<Vec<Square>> = input.lines()
             .map(|l| l.chars()
-                .map(|c| f(c))
+                .map(&f)
                 .collect::<Vec<_>>())
             .collect();
         let height = map.len();
@@ -238,6 +239,13 @@ impl<Square: Copy + PartialEq + Eq + std::hash::Hash + Debug> Grid<Square> {
     pub fn iter_spaces(&self) -> impl Iterator<Item = (usize, usize, Square)> + '_ {
         (0..self.height).flat_map(move |y|
             (0..self.width).map(move |x| (x, y, self.map[y][x])))
+    }
+
+    // Iterates over positions with a particular square
+    pub fn iter_type(&self, sq: Square) -> impl Iterator<Item = (usize, usize)> {
+        self.iter_spaces()
+            .filter(move |(_, _, s)| *s == sq)
+            .map(|(x, y, _)| (x, y))
     }
 
     pub fn adjacent(&self, x: usize, y: usize) -> Vec<(usize, usize)> {
@@ -292,8 +300,8 @@ impl<Square: Copy + PartialEq + Eq + std::hash::Hash + Debug> Grid<Square> {
 
         while let Some(Reverse((dist, pos))) = tovisit.pop() {
             for (newx, newy) in self.adjacent_if(pos.0, pos.1, &is_in) {
-                if !result.contains_key(&(newx, newy)) {
-                    result.insert((newx, newy), dist+1);
+                if let Entry::Vacant(e) = result.entry((newx, newy)) {
+                    e.insert(dist+1);
                     tovisit.push(Reverse((dist+1, (newx, newy))));
                 }
             }
@@ -304,6 +312,10 @@ impl<Square: Copy + PartialEq + Eq + std::hash::Hash + Debug> Grid<Square> {
 
     pub fn find_path(&self, from: Vec2<usize>, to: Vec2<usize>, is_space: impl Fn(Square) -> bool)
     -> Option<usize> {
+        self.find_path_pred(from, |x, y, _sq| Vec2(x,y) == to, is_space)
+    }
+    pub fn find_path_pred(&self, from: Vec2<usize>, end_pred: impl Fn(usize, usize, Square) -> bool, is_space: impl Fn(Square) -> bool)
+    -> Option<usize> {
         use core::cmp::Reverse;
         let mut seen = HashSet::new();
         seen.insert((0, 0));
@@ -312,7 +324,7 @@ impl<Square: Copy + PartialEq + Eq + std::hash::Hash + Debug> Grid<Square> {
         queue.push(Reverse((0, from.0, from.1)));
 
         while let Some(Reverse((cost, x, y))) = queue.pop() {
-            if Vec2(x, y) == to {
+            if end_pred(x, y, self.get(x, y)) {
                 return Some(cost);
             }
             for pos in self.adjacent_if(x, y, &is_space) {
