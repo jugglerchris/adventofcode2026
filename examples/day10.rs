@@ -1,3 +1,4 @@
+use adventofcode2026::{Grid, Vec2};
 #[allow(unused)]
 use adventofcode2026::{get_input,parse_lines,regex_parser,timeit};
 #[allow(unused)]
@@ -11,13 +12,44 @@ regex_parser!(doparse: Handful {
 });
 */
 
-type Data = ();
+#[derive(Copy, Clone, Debug, Hash, PartialEq, Eq)]
+enum Square {
+    Path,
+    Crystal,
+    Robot,
+    Shelter,
+}
+
+type Maze = Grid<Square>;
+type Data = Vec<Maze>;
+
 fn parse_input(input: &str) -> Data {
+    use Square::*;
+    input.split("\n\n")
+        .map(|s| Grid::from_str(s, |c| match c {
+            '#' => Crystal,
+            '.' => Path,
+            '@' => Robot,
+            'S' => Shelter,
+            _ => panic!("Unexpected character {c}"),
+        }))
+        .collect()
 }
 
 timeit!{
 fn part1(data: &Data) -> usize {
-    unimplemented!()
+    let mut result = 1;
+    use Square::*;
+    for maze in data {
+        let mut maze_score = 0;
+        for (x, y) in maze.iter_type(Robot) {
+            let dist = maze.find_path_pred(Vec2(x, y), |_, _, sq| sq == Shelter, |sq| sq != Crystal).unwrap();
+            maze_score += dbg!(dist);
+
+        }
+        result *= maze_score;
+    }
+    result
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
