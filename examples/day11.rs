@@ -1,7 +1,7 @@
 #[allow(unused)]
 use adventofcode2026::{get_input,parse_lines,regex_parser,timeit};
 #[allow(unused)]
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 type Val = i64;
 
@@ -74,7 +74,49 @@ fn part1(data: &Data) -> Val {
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
-    unimplemented!()
+    let mut values = HashSet::new();
+    values.insert(2026);
+    for (i, insn) in data.iter().enumerate().rev() {
+        let mut new_values = HashSet::new();
+        //eprintln!("insn: {insn:?}, values={values:?}");
+        match insn {
+            Insn::Add(v) => {
+                for value in values {
+                    new_values.insert(value - v);
+                }
+            }
+            Insn::SubFrom(v) => {
+                for value in values {
+                    new_values.insert(v - value);
+                }
+            }
+            Insn::AddCond(v, cond) => {
+                for value in values {
+                    let prev = value - v;
+                    if cond.check(prev) {
+                        new_values.insert(prev);
+                    }
+                    if !cond.check(value) {
+                        new_values.insert(value);
+                    }
+                }
+            }
+            Insn::SubFromCond(v, cond) => {
+                for value in values {
+                    let prev = v - value;
+                    if cond.check(prev) {
+                        new_values.insert(prev);
+                    }
+                    if !cond.check(value) {
+                        new_values.insert(value);
+                    }
+                }
+            }
+        }
+        values = new_values;
+        println!("Num values at {i}: {}", values.len());
+    }
+    values.len()
 }}
 
 #[test]
