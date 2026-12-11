@@ -95,7 +95,7 @@ acc = acc + -359
     let data = parse_input(&tests);
 
     assert_eq!(part1(&data), 3545);
-    //assert_eq!(part2(&data), 0);
+    assert_eq!(part2(&data), 40);
 }
 
 fn main() -> std::io::Result<()>{
