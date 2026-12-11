@@ -5,6 +5,7 @@ use std::cmp::Reverse;
 use std::collections::hash_map::Entry;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::fs::File;
+use std::hash::Hash;
 use std::ops::{Add, Sub, Neg, Div, Mul, AddAssign, RemAssign};
 use std::str::FromStr;
 use std::fmt::{Debug, Display};
@@ -522,6 +523,39 @@ impl Direction {
         use Direction::*;
         [Up, Down, Left, Right]
     }
+}
+
+// Search a generalized graph
+pub fn graph_search<Pos: Hash+Ord+Eq+Clone>(
+    from: Pos,
+    end_pred: impl Fn(&Pos) -> bool,
+    next_moves: impl Fn(&Pos) -> Vec<Pos>,
+    est_cost: impl Fn(&Pos) -> usize)
+-> Option<usize> {
+    use core::cmp::Reverse;
+    let mut seen = HashSet::new();
+    seen.insert(from.clone());
+    let mut queue = BinaryHeap::new();
+
+    let start_cost = est_cost(&from);
+    // Queue of (min cost to finish, actual cost, pos)
+    queue.push(Reverse((start_cost, 0, from)));
+
+    while let Some(Reverse((_, cost, pos))) = queue.pop() {
+        if end_pred(&pos) {
+            return Some(cost);
+        }
+        for pos in next_moves(&pos) {
+            if seen.contains(&pos) {
+                continue;
+            }
+            seen.insert(pos.clone());
+            let newcost = cost + 1;
+            let est_remain_cost = est_cost(&pos);
+            queue.push(Reverse((newcost + est_remain_cost, newcost, pos))); 
+        }
+    }
+    None
 }
 
 #[cfg(test)]

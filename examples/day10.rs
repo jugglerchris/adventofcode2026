@@ -1,16 +1,8 @@
 use adventofcode2026::{Grid, Vec2};
 #[allow(unused)]
-use adventofcode2026::{get_input,parse_lines,regex_parser,timeit};
+use adventofcode2026::{get_input,parse_lines,timeit,graph_search};
 #[allow(unused)]
-use std::collections::HashMap;
-
-/*
-regex_parser!(doparse: Handful {
-    BLUE = r#"\s*(\d+) blue\s*"# => |count: usize| Handful::Blue(count),
-    RED = r#"\s*(\d+) red\s*"# => |count: usize| Handful::Red(count),
-    GREEN = r#"\s*(\d+) green\s*"# => |count: usize| Handful::Green(count)
-});
-*/
+use std::collections::{HashMap,HashSet};
 
 #[derive(Copy, Clone, Debug, Hash, PartialEq, Eq)]
 enum Square {
@@ -53,7 +45,46 @@ fn part1(data: &Data) -> usize {
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
-    unimplemented!()
+    use Square::*;
+    let mut result = 1;
+    for maze in data {
+        let robots = maze.iter_type(Robot).collect::<Vec<(usize, usize)>>();
+        let shelters: HashSet<(usize, usize)> = maze.iter_type(Shelter).collect();
+        let mut shelter_dist: HashMap<(usize, usize), usize> = HashMap::new();
+        for shelter in &shelters {
+            shelter_dist.extend(maze.flood_fill_dist(shelter.0, shelter.1, |sq| sq != Crystal));
+        }
+        result *= dbg!(graph_search(robots,
+            |pos| pos.iter().all(|p| shelters.contains(p)),
+            |pos| {
+                let mut next_pos = Vec::new();
+                for m in &[
+                    |m: (usize, usize)| (m.0, m.1-1),
+                    |m: (usize, usize)| (m.0, m.1+1),
+                    |m: (usize, usize)| (m.0-1, m.1),
+                    |m: (usize, usize)| (m.0+1, m.1),
+                ] {
+                    let mut newpos = Vec::new();
+                    for onepos in pos {
+                        let n = m(*onepos);
+                        if maze.get(n.0, n.1) != Crystal {
+                            newpos.push(n);
+                        } else {
+                            newpos.push(*onepos);
+                        }
+                    }
+                    next_pos.push(newpos);
+                }
+                next_pos
+            },
+            |pos| {
+                pos.iter()
+                    .map(|p| *shelter_dist.get(p).unwrap())
+                    .max()
+                    .unwrap()
+            })).unwrap()
+    }
+    result
 }}
 
 #[test]
@@ -85,8 +116,8 @@ fn test() {
 #########################"#;
     let data = parse_input(&tests);
 
-    assert_eq!(part1(&data), 0);
-    //assert_eq!(part2(&data), 0);
+    assert_eq!(part1(&data), 48384);
+    assert_eq!(part2(&data), 21*16*34);
 }
 
 fn main() -> std::io::Result<()>{
