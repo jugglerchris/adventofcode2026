@@ -93,8 +93,13 @@ fn part1(data: &Data) -> usize {
     let mut dists = vec![base_dists];
     // We've done the base case.  Now recurse back upwards.
     let mut inner_big_len = 1;
+    //let only_edges = |_: &((usize, usize), usize)| true;
     for depth in 1..=9 {
         inner_big_len *= side_len;
+        let only_edges = move |p: &((usize, usize), usize)| {
+            p.0.0 == 0 || p.0.0 == side_len*inner_big_len-1 ||
+                p.0.1 == 0 || p.0.1 == side_len*inner_big_len-1
+        };
         eprintln!("=== Depth {depth} inner_len={inner_big_len} ===");
         assert_eq!(dists.len(), depth);
         let mut newdists: LevelData = HashMap::new();
@@ -187,6 +192,7 @@ fn part1(data: &Data) -> usize {
                             */
                             roomdists.insert(Vec2(start.0, start.1),
                                 dests.into_iter()
+                                    .filter(only_edges)
                                     .map(|p| (Vec2(p.0.0, p.0.1), p.1))
                                     .collect());
                         }
@@ -202,8 +208,9 @@ fn part1(data: &Data) -> usize {
                             let dests = graph_fill(start, nextmoves);
                             roomdists.insert(Vec2(start.0, start.1),
                             dests.into_iter()
-                            .map(|p| (Vec2(p.0.0, p.0.1), p.1))
-                            .collect());
+                                .filter(only_edges)
+                                .map(|p| (Vec2(p.0.0, p.0.1), p.1))
+                                .collect());
                         }
                     }
                 }
@@ -219,6 +226,7 @@ fn part1(data: &Data) -> usize {
                         let dests = graph_fill(start, nextmoves);
                         roomdists.insert(Vec2(start.0, start.1),
                             dests.into_iter()
+                                 .filter(only_edges)
                                 .map(|p| (Vec2(p.0.0, p.0.1), p.1))
                                 .collect());
                     }
@@ -235,6 +243,7 @@ fn part1(data: &Data) -> usize {
                         let dests = graph_fill(start, nextmoves);
                         roomdists.insert(Vec2(start.0, start.1),
                             dests.into_iter()
+                                .filter(only_edges)
                                 .map(|p| (Vec2(p.0.0, p.0.1), p.1))
                                 .collect());
                     }
@@ -243,6 +252,8 @@ fn part1(data: &Data) -> usize {
             }
 
             eprintln!("  Room {}: {} starting points", *id as char, roomdists.len());
+            roomdists.retain(|_k, v| !v.is_empty());
+            eprintln!("  Room {}: {} adjusted points", *id as char, roomdists.len());
             /*
             for (start, stuff) in roomdists.iter() {
                 eprintln!("    Start {}", start);
