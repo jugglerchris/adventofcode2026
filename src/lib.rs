@@ -558,6 +558,34 @@ pub fn graph_search<Pos: Hash+Ord+Eq+Clone>(
     None
 }
 
+// Flood fill a generalized graph with a cost function
+pub fn graph_fill<Pos: Hash+Ord+Eq+Clone>(
+    from: Pos,
+    next_moves: impl Fn(&Pos) -> Vec<(Pos, usize)>)
+-> Vec<(Pos, usize)> {
+    use core::cmp::Reverse;
+    let mut seen = HashSet::new();
+    seen.insert(from.clone());
+    let mut queue = BinaryHeap::new();
+
+    // Queue of (cost, pos)
+    queue.push(Reverse((0, from)));
+
+    let mut result = Vec::new();
+    while let Some(Reverse((cost, pos))) = queue.pop() {
+        result.push((pos.clone(), cost));
+        for (pos, stepcost) in next_moves(&pos) {
+            if seen.contains(&pos) {
+                continue;
+            }
+            seen.insert(pos.clone());
+            let newcost = cost + stepcost;
+            queue.push(Reverse((newcost, pos))); 
+        }
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

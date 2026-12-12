@@ -78,7 +78,7 @@ fn part2(data: &Data) -> usize {
     values.insert(2026);
     for (i, insn) in data.iter().enumerate().rev() {
         let mut new_values = HashSet::new();
-        //eprintln!("insn: {insn:?}, values={values:?}");
+        eprintln!("insn: {insn:?}, values={}", values.len());
         match insn {
             Insn::Add(v) => {
                 for value in values {
