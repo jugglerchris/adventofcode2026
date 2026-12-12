@@ -193,6 +193,7 @@ fn part1(data: &Data) -> usize {
                             roomdists.insert(Vec2(start.0, start.1),
                                 dests.into_iter()
                                     .filter(only_edges)
+                                    .filter(|p| p.0 != start)
                                     .map(|p| (Vec2(p.0.0, p.0.1), p.1))
                                     .collect());
                         }
@@ -209,6 +210,7 @@ fn part1(data: &Data) -> usize {
                             roomdists.insert(Vec2(start.0, start.1),
                             dests.into_iter()
                                 .filter(only_edges)
+                                    .filter(|p| p.0 != start)
                                 .map(|p| (Vec2(p.0.0, p.0.1), p.1))
                                 .collect());
                         }
@@ -227,6 +229,7 @@ fn part1(data: &Data) -> usize {
                         roomdists.insert(Vec2(start.0, start.1),
                             dests.into_iter()
                                  .filter(only_edges)
+                                    .filter(|p| p.0 != start)
                                 .map(|p| (Vec2(p.0.0, p.0.1), p.1))
                                 .collect());
                     }
@@ -244,6 +247,7 @@ fn part1(data: &Data) -> usize {
                         roomdists.insert(Vec2(start.0, start.1),
                             dests.into_iter()
                                 .filter(only_edges)
+                                    .filter(|p| p.0 != start)
                                 .map(|p| (Vec2(p.0.0, p.0.1), p.1))
                                 .collect());
                     }
