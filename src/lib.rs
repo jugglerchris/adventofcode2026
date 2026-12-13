@@ -3,10 +3,10 @@ extern crate regex;
 
 use std::cmp::Reverse;
 use std::collections::hash_map::Entry;
-use std::collections::{BinaryHeap, HashMap, HashSet};
+use std::collections::{BTreeSet, BinaryHeap, HashMap, HashSet};
 use std::fs::File;
 use std::hash::Hash;
-use std::ops::{Add, Sub, Neg, Div, Mul, AddAssign, RemAssign};
+use std::ops::{Add, AddAssign, Div, Mul, Neg, RangeInclusive, RemAssign, Sub};
 use std::str::FromStr;
 use std::fmt::{Debug, Display};
 use std::io::{self,Read};
@@ -584,6 +584,113 @@ pub fn graph_fill<Pos: Hash+Ord+Eq+Clone>(
         }
     }
     result
+}
+
+/// A set of integers represented as ranges, for contiguous runs.
+#[derive(Default, Clone)]
+pub struct RangeSet<Num: Ord + Eq + PartialOrd + PartialEq> {
+    parts: Vec<RangeInclusive<Num>>,
+}
+
+impl<Num: Copy + Clone + Ord + Eq + PartialOrd + PartialEq + Sub<Output=Num> + Add<Output=Num> + From<u8>> RangeSet<Num> {
+    pub fn insert(&mut self, n: Num) {
+        let mut i = 0;
+        while i < self.parts.len() {
+            // Case 1: already included
+            if self.parts[i].contains(&n) {
+                // Nothing needs to be done.
+                return;
+            }
+            // Case 2: add to the end of a range
+            if self.parts[i].end() == &(n - 1u8.into()) {
+                // Extend the range.
+                self.parts[i] = *self.parts[i].start()..=n;
+                if i+1 < self.parts.len() {
+                    // Have we joined two together?
+                    if self.parts[i+1].start() == &n {
+                        self.parts[i] = *self.parts[i].start()..=*self.parts[i+1].end();
+                        self.parts.remove(i+1);
+                    }
+                }
+                return;
+            }
+            // Case 3: gone past it
+            if self.parts[i].start() > &n {
+                if self.parts[i].start() == &(n + 1u8.into()) {
+                    // Adjacent: extend
+                    self.parts[i] = n..=*self.parts[i].end();
+                } else {
+                    // Otherwise insert a new small range.
+                    self.parts.insert(i, n..=n);
+                }
+                return;
+            }
+
+            i += 1;
+        }
+        self.parts.push(n..=n);
+    }
+
+    fn check_combine(&mut self, idx: usize) {
+        let end = *self.parts[idx].end();
+        // Check whether we should coallesce with the next one
+        if idx+1 < self.parts.len() {
+            if *self.parts[idx+1].start()-1u8.into() <= end {
+                self.parts[idx] = *self.parts[idx].start() ..= end.max(*self.parts[idx+1].end());
+                self.parts.remove(idx+1);
+            }
+        }
+    }
+
+    pub fn insert_range(&mut self, r: RangeInclusive<Num>) {
+        let mut i = 0;
+        let start = *r.start();
+        let end = *r.end();
+        while i < self.parts.len() {
+            // Case 1: The start is included in an existing range.
+            if self.parts[i].contains(&start) {
+                if self.parts[i].end() < &end {
+                    // Extend this part.
+                    self.parts[i] = *self.parts[i].start() ..= end;
+                    self.check_combine(i);
+                }
+                return;
+            }
+            // Case 2: add to the end of a range
+            if self.parts[i].end() == &(start - 1u8.into()) {
+                // Extend the range.
+                self.parts[i] = *self.parts[i].start()..=end;
+                self.check_combine(i);
+                return;
+            }
+            // Case 3: gone past it
+            if self.parts[i].start() > &start {
+                self.parts.insert(i, start..=end);
+                self.check_combine(i);
+                return;
+            }
+
+            i += 1;
+        }
+        // We got to the end of the loop and didn't find the slot - just append to the end.
+        self.parts.push(r);
+    }
+
+    pub fn len(&self) -> Num {
+        let mut result: Num = 0u8.into();
+        for part in &self.parts {
+            result = result + *part.end() - *part.start() + 1u8.into();
+        }
+        result
+    }
+
+    pub fn into_iter_ranges(self) -> impl Iterator<Item=RangeInclusive<Num>> {
+        self.parts.into_iter()
+    }
+    pub fn iter_ranges(&self) -> impl Iterator<Item=&RangeInclusive<Num>> {
+        self.parts.iter()
+    }
+
 }
 
 #[cfg(test)]

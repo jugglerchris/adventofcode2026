@@ -1,7 +1,9 @@
+use adventofcode2026::RangeSet;
 #[allow(unused)]
 use adventofcode2026::{get_input,parse_lines,regex_parser,timeit};
 #[allow(unused)]
 use std::collections::{HashMap, HashSet};
+use std::ops::RangeInclusive;
 
 type Val = i64;
 
@@ -16,6 +18,38 @@ impl Cond {
         match self {
             Cond::Lt(v) => acc < *v,
             Cond::Gt(v) => acc > *v,
+        }
+    }
+
+    // Returns (True range, False range)
+    fn check_range(&self, r: RangeInclusive<Val>) -> (Option<RangeInclusive<Val>>, Option<RangeInclusive<Val>>) {
+        match self {
+            Cond::Lt(v) => {
+                if *r.end() < *v {
+                    // Always true
+                    (Some(r), None)
+                } else if *r.start() >= *v {
+                    // Never true
+                    (None, Some(r))
+                } else {
+                    // Else the range is split
+                    (Some(*r.start() ..= v-1),
+                     Some(*v..= *r.end()))
+                }
+            }
+            Cond::Gt(v) => {
+                if *r.start() > *v {
+                    // Always true
+                    (Some(r), None)
+                } else if *r.end() <= *v {
+                    // Never true
+                    (None, Some(r))
+                } else {
+                    // Else the range is split
+                    (Some(v+1..=*r.end()),
+                     Some(*r.start()..=*v))
+                }
+            }
         }
     }
 }
@@ -74,49 +108,63 @@ fn part1(data: &Data) -> Val {
 }}
 timeit!{
 fn part2(data: &Data) -> usize {
-    let mut values = HashSet::new();
+    let mut values = RangeSet::default();
     values.insert(2026);
     for (i, insn) in data.iter().enumerate().rev() {
-        let mut new_values = HashSet::new();
-        eprintln!("insn: {insn:?}, values={}", values.len());
+        let mut new_values = RangeSet::default();
+        //eprintln!("insn: {insn:?}, values={}", values.len());
         match insn {
             Insn::Add(v) => {
-                for value in values {
-                    new_values.insert(value - v);
+                for r in values.into_iter_ranges() {
+                    let start = r.start() - v;
+                    let end = r.end() - v;
+                    new_values.insert_range(start..=end);
                 }
             }
             Insn::SubFrom(v) => {
-                for value in values {
-                    new_values.insert(v - value);
+                for r in values.into_iter_ranges() {
+                    let start = v - r.end();
+                    let end = v - r.start();
+                    new_values.insert_range(start..=end);
                 }
             }
             Insn::AddCond(v, cond) => {
-                for value in values {
-                    let prev = value - v;
-                    if cond.check(prev) {
-                        new_values.insert(prev);
+                for r in values.into_iter_ranges() {
+                    let prev_range = r.start() - v ..= r.end() - v;
+                    let (t_r, _) = cond.check_range(prev_range);
+                    if let Some(r) = t_r {
+                        new_values.insert_range(r);
                     }
-                    if !cond.check(value) {
-                        new_values.insert(value);
+                    let (_, f_r) = cond.check_range(r);
+                    if let Some(r) = f_r {
+                        new_values.insert_range(r);
                     }
                 }
             }
             Insn::SubFromCond(v, cond) => {
-                for value in values {
-                    let prev = v - value;
-                    if cond.check(prev) {
-                        new_values.insert(prev);
+                for r in values.into_iter_ranges() {
+                    let prev_range = (v - r.end())..=(v - r.start());
+                    let (t_r, _) = cond.check_range(prev_range);
+                    if let Some(r) = t_r {
+                        new_values.insert_range(r);
                     }
-                    if !cond.check(value) {
-                        new_values.insert(value);
+                    let (_, f_r) = cond.check_range(r);
+                    if let Some(r) = f_r {
+                        new_values.insert_range(r);
                     }
                 }
             }
         }
         values = new_values;
-        println!("Num values at {i}: {}", values.len());
+        println!("Num values at {i}: {} ({} ranges)", values.len(), values.iter_ranges().count());
+        /*
+        let vv = values.iter_ranges().cloned().collect::<Vec<_>>();
+        for v in vv {
+            println!("  {}-{}", v.start(), v.end());
+        }
+        */
     }
-    values.len()
+    values.len() as usize
 }}
 
 #[test]
